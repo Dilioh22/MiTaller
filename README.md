@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MiTaller
 
-## Getting Started
+Sistema web para taller mecánico: recepción del vehículo, diagnóstico, presupuesto por reparación
+(repuestos + mano de obra, en lempiras con ISV 15 %), portal del cliente con seguimiento en vivo y
+aprobación de cada reparación por separado, y evidencia fotográfica del trabajo terminado.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js (App Router) + TypeScript + Tailwind
+- Supabase: Postgres con RLS, Auth (acceso por correo sin contraseña), Realtime y Storage (fotos)
+- Publicación en Vercel
+
+## Variables de entorno
+
+Copia `.env.example` a `.env.local`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...   # clave publicable (sb_publishable_...)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Desarrollo
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Base de datos
 
-## Learn More
+Las migraciones están en `supabase/migrations/` y ya están aplicadas en el proyecto `mitaller`.
 
-To learn more about Next.js, take a look at the following resources:
+- El **primer usuario** que entra queda como administrador. Los demás entran como cliente y el
+  administrador les cambia el rol (Recepción o Mecánico) en *Usuarios*.
+- Un cliente ve sus órdenes cuando su correo coincide con el correo de su ficha de cliente.
+- El cliente solo puede leer sus datos; la única escritura que hace es aprobar o rechazar una
+  reparación (función `decidir_reparacion`).
+- Reglas en la base de datos: solo se trabaja lo aprobado, una reparación no se puede terminar sin
+  al menos una foto de evidencia, y la orden avanza sola cuando el cliente decide o cuando se
+  termina todo lo aprobado. Cada cambio de estado queda en `historial_estados`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configuración de Supabase Auth (una sola vez)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+En Supabase → Authentication → URL Configuration:
 
-## Deploy on Vercel
+- **Site URL**: la URL de Vercel (por ejemplo `https://mitaller.vercel.app`).
+- **Redirect URLs**: agrega `https://mitaller.vercel.app/**` y `http://localhost:3000/**`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El correo integrado de Supabase permite pocos envíos por hora; para uso diario conviene configurar
+un SMTP propio (Resend, Gmail, etc.) en Authentication → Emails.

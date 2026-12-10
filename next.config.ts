@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
+// La app carga los datos en el navegador con Supabase (RLS protege cada fila),
+// así que no se usa Cache Components.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
